@@ -94,10 +94,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="• Сквозное питание (Bypass Charging): прямое питание смартфона от сетевого адаптера без зарядки аккумулятора — предотвращает нагрев и сохраняет жизнь батарее в играх\n• Интеллектуальный режим энергосбережения системы\n• Глубокая оптимизация спящего режима Moto Battery Care"
+                android:text="• Сквозное питание (Bypass Charging): прямое питание от адаптера без зарядки АКБ — убирает нагрев в играх\n• Телеметрия тока, напряжения, мощности, циклов и износа\n• Глубокий анализ расхода батареи по подсистемам и приложениям"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:lineSpacingExtra="3dp" />
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
 
             <!-- Battery Status Header Box -->
             <LinearLayout
@@ -116,71 +116,210 @@
                     android:textColor="@color/accent_green"
                     android:textSize="13sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_battery_live_metrics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Ток / Напряжение / Мощность: расчёт..."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="2dp" />
             </LinearLayout>
 
-            <!-- Bypass Charging Toggle Button -->
-            <Button
-                android:id="@+id/btn_toggle_bypass_charging"
+            <!-- Bypass Charging Switch Row (Root Required) -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:layout_marginTop="10dp"
+                android:background="#151921"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⚡ Сквозное питание (Bypass Charging)"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="🔒 Требуется Root (без Root используйте панель Moto Gametime)"
+                        android:textColor="@color/accent_yellow"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/sw_bypass_charging"
+                    style="@style/MotoSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <!-- Power Saver Switch Row (No Root) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#151921"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🔋 Энергосбережение системы"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Без Root (Shizuku / WRITE_SECURE_SETTINGS)"
+                        android:textColor="@color/accent_green"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/sw_power_saver"
+                    style="@style/MotoSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_open_battery_care"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="42dp"
                 android:gravity="center"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/btn_primary"
-                android:text="⚡ Включить сквозное питание (Bypass)"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/btn_chip"
+                android:text="⚙️ Открыть Moto Battery Care"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp"
+                android:textColor="@color/accent_blue"
+                android:textSize="12sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Card 2: Подробная статистика расхода и ресурс АКБ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="8dp">
+                android:gravity="center_vertical">
 
-                <Button
-                    android:id="@+id/btn_toggle_power_saver"
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:minHeight="40dp"
-                    android:gravity="center"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
                     android:layout_weight="1"
-                    android:background="@drawable/btn_chip"
-                    android:text="🔋 Энергосбережение: Выкл"
-                    android:textAllCaps="false"
+                    android:text="Детальный расход и ресурс АКБ"
                     android:textColor="@color/text_primary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:layout_marginEnd="4dp" />
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <Button
-                    android:id="@+id/btn_open_battery_care"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:minHeight="40dp"
-                    android:gravity="center"
+                    android:id="@+id/btn_refresh_battery_stats"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/btn_chip"
                     android:paddingStart="10dp"
                     android:paddingEnd="10dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/btn_chip"
-                    android:text="⚙️ Moto Battery Care"
+                    android:text="🔄 Обновить"
                     android:textAllCaps="false"
-                    android:textColor="@color/accent_blue"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:layout_marginStart="4dp" />
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_battery_health_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="#151921"
+                android:padding="10dp"
+                android:text="Загрузка состояния АКБ и циклов..."
+                android:textColor="@color/accent_cyan"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="РАСХОД ЗА ТЕКУЩИЙ ЦИКЛ (ПОСЛЕ ЗАРЯДА)"
+                android:textColor="@color/text_muted"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_battery_cycle_summary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="#151921"
+                android:padding="10dp"
+                android:text="Сбор статистики экрана и разряда..."
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="ОСНОВНЫЕ ПОТРЕБИТЕЛИ (ПОДСИСТЕМЫ И ПРИЛОЖЕНИЯ)"
+                android:textColor="@color/text_muted"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_battery_consumers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="#151921"
+                android:padding="10dp"
+                android:text="Ожидание данных batterystats..."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

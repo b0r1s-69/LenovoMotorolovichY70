@@ -132,6 +132,222 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- ==================== FINE FONT & UI SCALE CARD ==================== -->
+        <LinearLayout
+            android:id="@+id/card_font_ui_scale"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="🔠 Тонкий масштаб шрифта и UI"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/btn_chip"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="Шаг 0.01× / 1 DPI"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Плавная настройка размера шрифта (в обход грубых шагов Android) и текущего масштаба элементов (DPI) без Root."
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <!-- Font Scale Control Box -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="10dp"
+                android:background="#151921"
+                android:padding="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Масштаб шрифта:"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_font_scale_val"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1.00× (100%)"
+                        android:textColor="@color/accent_cyan"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="6dp">
+
+                    <Button
+                        android:id="@+id/btn_font_minus"
+                        android:layout_width="46dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/btn_chip"
+                        android:text="−0.01"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+
+                    <SeekBar
+                        android:id="@+id/sb_font_scale"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:max="80"
+                        android:progress="30" />
+
+                    <Button
+                        android:id="@+id/btn_font_plus"
+                        android:layout_width="46dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/btn_chip"
+                        android:text="+0.01"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="6dp">
+
+                    <Button android:id="@+id/btn_font_085" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_chip" android:text="0.85×" android:textAllCaps="false" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                    <Button android:id="@+id/btn_font_095" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_chip" android:text="0.95×" android:textAllCaps="false" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                    <Button android:id="@+id/btn_font_100" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_chip" android:text="1.00×" android:textAllCaps="false" android:textColor="@color/text_primary" android:textSize="11sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btn_font_110" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/btn_chip" android:text="1.10×" android:textAllCaps="false" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                    <Button android:id="@+id/btn_font_120" android:layout_width="0dp" android:layout_height="30dp" android:layout_weight="1" android:background="@drawable/btn_chip" android:text="1.20×" android:textAllCaps="false" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Live UI Elements Scale (DPI) Box -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="8dp"
+                android:background="#151921"
+                android:padding="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Элементы интерфейса (текущий DPI):"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_live_dpi_val"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="520 DPI"
+                        android:textColor="@color/accent_blue"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="6dp">
+
+                    <Button
+                        android:id="@+id/btn_live_dpi_minus"
+                        android:layout_width="42dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/btn_chip"
+                        android:text="−1"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp" />
+
+                    <SeekBar
+                        android:id="@+id/sb_live_dpi"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:max="360"
+                        android:progress="150" />
+
+                    <Button
+                        android:id="@+id/btn_live_dpi_plus"
+                        android:layout_width="42dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/btn_chip"
+                        android:text="+1"
+                        android:textAllCaps="false"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_font_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#151921"
+                android:padding="10dp"
+                android:text="Образец текста: мелкие детали интерфейса и читаемость."
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
         <!-- ==================== SECTION 1: RESOLUTION ==================== -->
         <TextView
             android:layout_width="wrap_content"

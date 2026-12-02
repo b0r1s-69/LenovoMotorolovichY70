@@ -65,6 +65,16 @@ public class MainActivity extends Activity {
     private SeekBar sbHdDpi;
     private Button btnHd;
 
+    // Fine Font Scale & Live DPI Controls
+    private TextView tvFontScaleVal;
+    private SeekBar sbFontScale;
+    private TextView tvLiveDpiVal;
+    private SeekBar sbLiveDpi;
+    private TextView tvFontPreview;
+    private boolean mUpdatingScaleUI = false;
+    private int mLiveDpiTarget = DisplayManagerHelper.NATIVE_DENSITY;
+    private float mCurrentFontScale = 1.0f;
+
     private final Shizuku.OnRequestPermissionResultListener mPermissionResultListener =
         new Shizuku.OnRequestPermissionResultListener() {
             @Override
@@ -153,6 +163,7 @@ public class MainActivity extends Activity {
 
         // Setup Resolution and DPI controls with SeekBars & chips
         setupDpiControls();
+        setupFontAndUiScaleControls();
 
         // Refresh Rate buttons
         Button btnFps144 = findViewById(R.id.btn_fps_144);
@@ -215,6 +226,8 @@ public class MainActivity extends Activity {
                 Settings.Global.getUriFor("display_size_forced"), false, mSettingsObserver);
             getContentResolver().registerContentObserver(
                 Settings.Secure.getUriFor("display_density_forced"), false, mSettingsObserver);
+            getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.FONT_SCALE), false, mSettingsObserver);
         } catch (Throwable ignored) {}
 
         try {
@@ -606,6 +619,7 @@ public class MainActivity extends Activity {
         if (tvCurrentDpi != null) {
             tvCurrentDpi.setText(getString(R.string.status_dpi_format, dpi));
         }
+        syncFontAndUiScaleViews(dpi);
 
         if (tvCurrentFps != null) {
             if (configuredFps == DisplayManagerHelper.HZ_AUTO) {
@@ -776,6 +790,188 @@ public class MainActivity extends Activity {
 
         builder.setNegativeButton(getString(R.string.perm_ok), null);
         builder.show();
+    }
+
+    private void setupFontAndUiScaleControls() {
+        tvFontScaleVal = findViewById(R.id.tv_font_scale_val);
+        sbFontScale = findViewById(R.id.sb_font_scale);
+        tvLiveDpiVal = findViewById(R.id.tv_live_dpi_val);
+        sbLiveDpi = findViewById(R.id.sb_live_dpi);
+        tvFontPreview = findViewById(R.id.tv_font_preview);
+
+        Button btnFontMinus = findViewById(R.id.btn_font_minus);
+        Button btnFontPlus = findViewById(R.id.btn_font_plus);
+        Button btnFont085 = findViewById(R.id.btn_font_085);
+        Button btnFont095 = findViewById(R.id.btn_font_095);
+        Button btnFont100 = findViewById(R.id.btn_font_100);
+        Button btnFont110 = findViewById(R.id.btn_font_110);
+        Button btnFont120 = findViewById(R.id.btn_font_120);
+        Button btnLiveDpiMinus = findViewById(R.id.btn_live_dpi_minus);
+        Button btnLiveDpiPlus = findViewById(R.id.btn_live_dpi_plus);
+
+        if (sbFontScale != null) {
+            sbFontScale.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (mUpdatingScaleUI || !fromUser) return;
+                    mCurrentFontScale = 0.70f + (progress / 100.0f);
+                    updateFontScaleLabelAndPreview(mCurrentFontScale);
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    applyFontScaleAsync(mCurrentFontScale);
+                }
+            });
+        }
+
+        if (btnFontMinus != null) {
+            btnFontMinus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { applyFontScaleAsync(mCurrentFontScale - 0.01f); }
+            });
+        }
+        if (btnFontPlus != null) {
+            btnFontPlus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { applyFontScaleAsync(mCurrentFontScale + 0.01f); }
+            });
+        }
+        bindFontPreset(btnFont085, 0.85f);
+        bindFontPreset(btnFont095, 0.95f);
+        bindFontPreset(btnFont100, 1.00f);
+        bindFontPreset(btnFont110, 1.10f);
+        bindFontPreset(btnFont120, 1.20f);
+
+        if (sbLiveDpi != null) {
+            sbLiveDpi.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (mUpdatingScaleUI || !fromUser) return;
+                    mLiveDpiTarget = 240 + progress;
+                    if (tvLiveDpiVal != null) tvLiveDpiVal.setText(mLiveDpiTarget + " DPI");
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    applyLiveDensityAsync(mLiveDpiTarget);
+                }
+            });
+        }
+        if (btnLiveDpiMinus != null) {
+            btnLiveDpiMinus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { applyLiveDensityAsync(mLiveDpiTarget - 1); }
+            });
+        }
+        if (btnLiveDpiPlus != null) {
+            btnLiveDpiPlus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { applyLiveDensityAsync(mLiveDpiTarget + 1); }
+            });
+        }
+    }
+
+    private void bindFontPreset(Button btn, final float scale) {
+        if (btn == null) return;
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { applyFontScaleAsync(scale); }
+        });
+    }
+
+    private void syncFontAndUiScaleViews(int currentDpi) {
+        mCurrentFontScale = DisplayManagerHelper.getFontScale(this);
+        mLiveDpiTarget = Math.max(240, Math.min(600, currentDpi));
+        mUpdatingScaleUI = true;
+        try {
+            updateFontScaleLabelAndPreview(mCurrentFontScale);
+            if (sbFontScale != null) {
+                int p = Math.round((mCurrentFontScale - 0.70f) * 100f);
+                sbFontScale.setProgress(Math.max(0, Math.min(80, p)));
+            }
+            if (tvLiveDpiVal != null) {
+                tvLiveDpiVal.setText(mLiveDpiTarget + " DPI");
+            }
+            if (sbLiveDpi != null) {
+                sbLiveDpi.setProgress(Math.max(0, Math.min(360, mLiveDpiTarget - 240)));
+            }
+        } finally {
+            mUpdatingScaleUI = false;
+        }
+    }
+
+    private void updateFontScaleLabelAndPreview(float scale) {
+        float clamped = Math.round(Math.max(0.70f, Math.min(1.50f, scale)) * 100f) / 100f;
+        int pct = Math.round(clamped * 100f);
+        if (tvFontScaleVal != null) {
+            tvFontScaleVal.setText(String.format(java.util.Locale.US, "%.2f× (%d%%)", clamped, pct));
+        }
+        if (tvFontPreview != null) {
+            float sysScale = Math.max(0.5f, getResources().getConfiguration().fontScale);
+            tvFontPreview.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f * clamped / sysScale);
+        }
+    }
+
+    private void applyFontScaleAsync(final float targetScale) {
+        final float clamped = Math.round(Math.max(0.70f, Math.min(1.50f, targetScale)) * 100f) / 100f;
+        mCurrentFontScale = clamped;
+        mUpdatingScaleUI = true;
+        try {
+            updateFontScaleLabelAndPreview(clamped);
+            if (sbFontScale != null) {
+                sbFontScale.setProgress(Math.max(0, Math.min(80, Math.round((clamped - 0.70f) * 100f))));
+            }
+        } finally {
+            mUpdatingScaleUI = false;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = DisplayManagerHelper.setFontScale(MainActivity.this, clamped);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!ok) {
+                            Toast.makeText(MainActivity.this,
+                                "Требуется Shizuku или разрешение «Изменение системных настроек»",
+                                Toast.LENGTH_SHORT).show();
+                            try {
+                                if (!Settings.System.canWrite(MainActivity.this)) {
+                                    startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                                        Uri.parse("package:" + getPackageName())));
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void applyLiveDensityAsync(final int targetDpi) {
+        final int clamped = Math.max(240, Math.min(600, targetDpi));
+        mLiveDpiTarget = clamped;
+        mUpdatingScaleUI = true;
+        try {
+            if (tvLiveDpiVal != null) tvLiveDpiVal.setText(clamped + " DPI");
+            if (sbLiveDpi != null) sbLiveDpi.setProgress(Math.max(0, Math.min(360, clamped - 240)));
+        } finally {
+            mUpdatingScaleUI = false;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final boolean ok = DisplayManagerHelper.setCurrentDensity(MainActivity.this, clamped);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (ok) {
+                            updateStatusUI();
+                        } else {
+                            Toast.makeText(MainActivity.this, "Требуется Shizuku или WRITE_SECURE_SETTINGS", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     @Override

@@ -22,9 +22,33 @@ public class BootReceiver extends BroadcastReceiver {
                 if (AodTimeoutHelper.isEnabled(context)) {
                     AodTimeoutHelper.setEnabled(context, true);
                 }
+                if (TouchRateHelper.getDesiredMode(context) != TouchRateHelper.MODE_STOCK
+                        && TouchRateHelper.isAutoReapplyEnabled(context)) {
+                    final Context appCtx = context.getApplicationContext();
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (ShellHelper.isRootAvailable()) {
+                                TouchRateHelper.reapplyIfNeeded(appCtx);
+                                TouchRateService.start(appCtx);
+                            }
+                        }
+                    }).start();
+                }
+                if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                        && ImsTunerHelper.isAutoBootEnabled(context)
+                        && ImsTunerHelper.countEnabledSims(context) > 0) {
+                    // Never block BroadcastReceiver (goAsync/am instrument can cause 10-60s ANR).
+                    // Schedule deferred JobService; it waits safely for Shizuku/Root in background.
+                    ImsBootJobService.schedule(context.getApplicationContext(), 5_000L);
+                }
+                SilentScheduleHelper.rescheduleAll(context.getApplicationContext());
             } catch (Throwable t) {
                 Log.w(TAG, "Auto-start NetworkSpeed failed: " + t.getMessage());
             }
+        } else if (Intent.ACTION_TIME_CHANGED.equals(action)
+                || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            SilentScheduleHelper.rescheduleAll(context.getApplicationContext());
         }
     }
 }

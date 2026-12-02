@@ -330,4 +330,116 @@ public class EyeCareHelper {
             return RESULT_NEED_OVERLAY_PERM;
         }
     }
+
+    // ==================== Hardware OLED RGB Calibration (MotorolaSettings.System) ====================
+
+    private static final String KEY_OLED_RGB_PREF = "key_oled_rgb_pref";
+    public static final String MOTO_SYS_GLOBAL_COLOR_RGB = "global_color_rgb";
+
+    public static int[] getOledRgb(Context context) {
+        int[] def = new int[] { 100, 100, 100 };
+        if (context == null) return def;
+
+        String raw = readMotoSystemSetting(context, MOTO_SYS_GLOBAL_COLOR_RGB);
+        if (raw == null || raw.trim().isEmpty() || "null".equalsIgnoreCase(raw.trim())) {
+            SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            raw = sp.getString(KEY_OLED_RGB_PREF, "");
+        }
+        int[] parsed = parseRgbString(raw);
+        return parsed != null ? parsed : def;
+    }
+
+    public static boolean isCustomOledRgbActive(Context context) {
+        int[] rgb = getOledRgb(context);
+        return rgb[0] < 100 || rgb[1] < 100 || rgb[2] < 100;
+    }
+
+    public static String formatOledRgbLabel(int[] rgb) {
+        if (rgb == null || rgb.length != 3) return "Сток (100 / 100 / 100%)";
+        if (rgb[0] == 100 && rgb[1] == 100 && rgb[2] == 100) {
+            return "Сток (100% / 100% / 100%)";
+        }
+        return String.format(Locale.US, "R %d%% • G %d%% • B %d%%", rgb[0], rgb[1], rgb[2]);
+    }
+
+    public static class RgbApplyResult {
+        public final boolean success;
+        public final boolean nightLightTurnedOff;
+
+        public RgbApplyResult(boolean success, boolean nightLightTurnedOff) {
+            this.success = success;
+            this.nightLightTurnedOff = nightLightTurnedOff;
+        }
+    }
+
+    public static boolean setOledRgbPercent(Context context, int rPct, int gPct, int bPct) {
+        return setOledRgbPercentDetailed(context, rPct, gPct, bPct).success;
+    }
+
+    public static RgbApplyResult setOledRgbPercentDetailed(Context context, int rPct, int gPct, int bPct) {
+        if (context == null) return new RgbApplyResult(false, false);
+        rPct = clampPct(rPct);
+        gPct = clampPct(gPct);
+        bPct = clampPct(bPct);
+
+        boolean isCustom = (rPct < 100 || gPct < 100 || bPct < 100);
+        boolean nightWasOn = isNightLightActive(context);
+        boolean turnedOffNight = false;
+
+        String val = (rPct == 100 && gPct == 100 && bPct == 100)
+            ? "1.0,1.0,1.0"
+            : String.format(Locale.US, "%.2f,%.2f,%.2f", rPct / 100f, gPct / 100f, bPct / 100f);
+
+        StringBuilder cmd = new StringBuilder();
+        // ColorDisplayService$NightDisplayTintController shares the transform matrix between Night Display
+        // and Global Color RGB; when night_display_activated=1, SurfaceFlinger ignores mGlobalMatrix.
+        if (isCustom && nightWasOn) {
+            cmd.append("settings put secure night_display_activated 0; ");
+            try {
+                if (ShellHelper.hasWriteSecureSettings(context)) {
+                    Settings.Secure.putInt(context.getContentResolver(), "night_display_activated", 0);
+                }
+            } catch (Throwable ignored) {}
+            turnedOffNight = true;
+        }
+        cmd.append("cmd motsettings put system global_color_temperature -1; ");
+        cmd.append("cmd motsettings put system ").append(MOTO_SYS_GLOBAL_COLOR_RGB).append(" ").append(val);
+
+        boolean ok = ShellHelper.runCommand(context, cmd.toString());
+        if (ok) {
+            context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                .edit().putString(KEY_OLED_RGB_PREF, val).apply();
+        }
+        return new RgbApplyResult(ok, ok && turnedOffNight);
+    }
+
+    private static int clampPct(int v) {
+        if (v < 50) return 50;
+        if (v > 100) return 100;
+        return v;
+    }
+
+    private static int[] parseRgbString(String raw) {
+        if (raw == null) return null;
+        String[] parts = raw.trim().split(",");
+        if (parts.length != 3) return null;
+        try {
+            int r = clampPct(Math.round(Float.parseFloat(parts[0].trim()) * 100f));
+            int g = clampPct(Math.round(Float.parseFloat(parts[1].trim()) * 100f));
+            int b = clampPct(Math.round(Float.parseFloat(parts[2].trim()) * 100f));
+            return new int[] { r, g, b };
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String readMotoSystemSetting(Context context, String key) {
+        try {
+            Class<?> msSys = Class.forName("com.motorola.android.provider.MotorolaSettings$System");
+            java.lang.reflect.Method getStr = msSys.getMethod("getString", android.content.ContentResolver.class, String.class);
+            Object res = getStr.invoke(null, context.getContentResolver(), key);
+            if (res != null) return res.toString();
+        } catch (Throwable ignored) {}
+        return null;
+    }
 }

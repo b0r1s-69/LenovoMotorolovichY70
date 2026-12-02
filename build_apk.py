@@ -81,11 +81,18 @@ print("javac:", res.stdout, res.stderr)
 if res.returncode != 0:
     exit(1)
 
-# Step 4: D8 dex compilation
+# Step 4: D8 dex compilation (pack classes into a temporary JAR to avoid Windows command-line length limit)
 print("4. Compiling classes to DEX with D8...")
 class_pkg_dir = os.path.join(bin_dir, 'com', 'moto', 'resolutionmaster')
-class_files = [os.path.join(class_pkg_dir, f) for f in os.listdir(class_pkg_dir) if f.endswith('.class')]
-d8_cmd = [java, '-cp', r8, 'com.android.tools.r8.D8', '--min-api', '26', '--lib', android_jar, '--output', bin_dir] + class_files + shizuku_jars
+classes_jar = os.path.join(bin_dir, 'app_classes.jar')
+with zipfile.ZipFile(classes_jar, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(bin_dir):
+        for f in files:
+            if f.endswith('.class'):
+                full = os.path.join(root, f)
+                rel = os.path.relpath(full, bin_dir).replace('\\', '/')
+                zf.write(full, rel)
+d8_cmd = [java, '-cp', r8, 'com.android.tools.r8.D8', '--min-api', '26', '--lib', android_jar, '--output', bin_dir, classes_jar] + shizuku_jars
 res = subprocess.run(d8_cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
 print("D8:", res.stdout, res.stderr)
 if res.returncode != 0:
@@ -124,13 +131,13 @@ if res.returncode != 0:
     exit(1)
 
 # Copy final release artifact
-release_apk_v32 = os.path.join(base_dir, 'LenovoMotorolovichY70_v3.2.apk')
-shutil.copy2(signed_apk, release_apk_v32)
-release_4pda = os.path.join(base_dir, '4pda_release', 'LenovoMotorolovichY70_v3.2.apk')
+release_apk_v34 = os.path.join(base_dir, 'LenovoMotorolovichY70_v3.4.apk')
+shutil.copy2(signed_apk, release_apk_v34)
+release_4pda = os.path.join(base_dir, '4pda_release', 'LenovoMotorolovichY70_v3.4.apk')
 os.makedirs(os.path.join(base_dir, '4pda_release'), exist_ok=True)
 shutil.copy2(signed_apk, release_4pda)
 
 print("\nSUCCESS! APK built and signed successfully at:")
 print(signed_apk)
-print("Release v3.2 copy created at:", release_apk_v32)
-print("APK file size:", os.path.getsize(release_apk_v32), "bytes")
+print("Release v3.4 copy created at:", release_apk_v34)
+print("APK file size:", os.path.getsize(release_apk_v34), "bytes")

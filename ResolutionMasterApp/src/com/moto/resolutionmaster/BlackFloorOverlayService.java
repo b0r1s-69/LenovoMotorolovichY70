@@ -26,9 +26,11 @@ public class BlackFloorOverlayService extends Service {
 
     public static final String ACTION_START = "com.moto.resolutionmaster.ACTION_BLACK_FLOOR_START";
     public static final String ACTION_STOP = "com.moto.resolutionmaster.ACTION_BLACK_FLOOR_STOP";
+    public static final String ACTION_TOGGLE_PAUSE = "com.moto.resolutionmaster.ACTION_BLACK_FLOOR_PAUSE";
     public static final String EXTRA_LEVEL = "extra_black_floor_level";
 
     private static volatile boolean sRunning = false;
+    private static volatile boolean sPaused = false;
     private static volatile int sCurrentLevel = 0;
 
     private WindowManager mWindowManager;
@@ -36,6 +38,10 @@ public class BlackFloorOverlayService extends Service {
 
     public static boolean isRunning() {
         return sRunning;
+    }
+
+    public static boolean isPaused() {
+        return sPaused;
     }
 
     public static int getCurrentLevel() {
@@ -49,15 +55,33 @@ public class BlackFloorOverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) {
+        String action = intent != null ? intent.getAction() : null;
+        if (ACTION_STOP.equals(action)) {
             removeOverlay();
             stopForegroundSafe();
             sRunning = false;
+            sPaused = false;
             sCurrentLevel = 0;
             stopSelf();
             return START_NOT_STICKY;
         }
 
+        if (ACTION_TOGGLE_PAUSE.equals(action)) {
+            sPaused = !sPaused;
+            int level = sCurrentLevel > 0 ? sCurrentLevel : EyeCareHelper.getBlackFloorLevel(this);
+            if (level <= 0) level = 4;
+            if (sPaused) {
+                removeOverlay();
+            } else if (Settings.canDrawOverlays(this)) {
+                applyOverlay(level);
+            }
+            sCurrentLevel = level;
+            sRunning = true;
+            startForegroundSafe(level);
+            return START_STICKY;
+        }
+
+        sPaused = false;
         int level = EyeCareHelper.getBlackFloorLevel(this);
         if (intent != null && intent.hasExtra(EXTRA_LEVEL)) {
             level = intent.getIntExtra(EXTRA_LEVEL, level);
@@ -67,6 +91,7 @@ public class BlackFloorOverlayService extends Service {
             removeOverlay();
             stopForegroundSafe();
             sRunning = false;
+            sPaused = false;
             sCurrentLevel = 0;
             stopSelf();
             return START_NOT_STICKY;
@@ -77,6 +102,7 @@ public class BlackFloorOverlayService extends Service {
         if (!Settings.canDrawOverlays(this)) {
             Log.w(TAG, "SYSTEM_ALERT_WINDOW not granted");
             sRunning = false;
+            sPaused = false;
             sCurrentLevel = 0;
             stopSelf();
             return START_NOT_STICKY;
@@ -181,6 +207,14 @@ public class BlackFloorOverlayService extends Service {
                 : PendingIntent.FLAG_UPDATE_CURRENT;
             PendingIntent pi = PendingIntent.getActivity(this, 0, openIntent, piFlags);
 
+            Intent pauseIntent = new Intent(this, BlackFloorOverlayService.class);
+            pauseIntent.setAction(ACTION_TOGGLE_PAUSE);
+            PendingIntent piPause = PendingIntent.getService(this, 1, pauseIntent, piFlags);
+
+            Intent stopIntent = new Intent(this, BlackFloorOverlayService.class);
+            stopIntent.setAction(ACTION_STOP);
+            PendingIntent piStop = PendingIntent.getService(this, 2, stopIntent, piFlags);
+
             String hex = String.format("#%02X%02X%02X", level, level, level);
             Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID)
@@ -188,10 +222,16 @@ public class BlackFloorOverlayService extends Service {
 
             Notification notif = builder
                 .setSmallIcon(R.drawable.ic_tile)
-                .setContentTitle("Анти-шлейф OLED активен (" + hex + ")")
-                .setContentText("Подъём уровня чёрного • Нажмите для настройки")
+                .setContentTitle(sPaused
+                    ? "Анти-шлейф OLED на паузе"
+                    : ("Анти-шлейф OLED активен (" + hex + ")"))
+                .setContentText(sPaused
+                    ? "Оверлей временно скрыт для нажатий в Play/банках"
+                    : "Если Google Play не нажимается — нажмите «Пауза»")
                 .setOngoing(true)
                 .setContentIntent(pi)
+                .addAction(0, sPaused ? "▶ Возобновить" : "⏸ Пауза", piPause)
+                .addAction(0, "✕ Выкл.", piStop)
                 .build();
 
             if (Build.VERSION.SDK_INT >= 34) {

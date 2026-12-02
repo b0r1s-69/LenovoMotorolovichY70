@@ -51,6 +51,10 @@ public class MainMenuActivity extends Activity {
     private LinearLayout cardMenuAudio;
     private LinearLayout cardMenuDebloat;
     private LinearLayout cardMenuNfc;
+    private LinearLayout cardMenuTweaks;
+    private LinearLayout cardMenuGameDownscale;
+    private LinearLayout cardMenuTouch;
+    private LinearLayout cardMenuIms;
 
     // Subtitle Status TextViews
     private TextView tvSubDisplay;
@@ -61,6 +65,10 @@ public class MainMenuActivity extends Activity {
     private TextView tvSubAudio;
     private TextView tvSubDebloat;
     private TextView tvSubNfc;
+    private TextView tvSubTweaks;
+    private TextView tvSubGameDownscale;
+    private TextView tvSubTouch;
+    private TextView tvSubIms;
 
     private final ContentObserver mSettingsObserver =
         new ContentObserver(new Handler(Looper.getMainLooper())) {
@@ -156,6 +164,10 @@ public class MainMenuActivity extends Activity {
         cardMenuAudio = findViewById(R.id.card_menu_audio);
         cardMenuDebloat = findViewById(R.id.card_menu_debloat);
         cardMenuNfc = findViewById(R.id.card_menu_nfc);
+        cardMenuTweaks = findViewById(R.id.card_menu_tweaks);
+        cardMenuGameDownscale = findViewById(R.id.card_menu_gamedownscale);
+        cardMenuTouch = findViewById(R.id.card_menu_touch);
+        cardMenuIms = findViewById(R.id.card_menu_ims);
 
         // Subtitles
         tvSubDisplay = findViewById(R.id.tv_sub_display);
@@ -166,6 +178,10 @@ public class MainMenuActivity extends Activity {
         tvSubAudio = findViewById(R.id.tv_sub_audio);
         tvSubDebloat = findViewById(R.id.tv_sub_debloat);
         tvSubNfc = findViewById(R.id.tv_sub_nfc);
+        tvSubTweaks = findViewById(R.id.tv_sub_tweaks);
+        tvSubGameDownscale = findViewById(R.id.tv_sub_gamedownscale);
+        tvSubTouch = findViewById(R.id.tv_sub_touch);
+        tvSubIms = findViewById(R.id.tv_sub_ims);
     }
 
     private void setupClickListeners() {
@@ -245,6 +261,46 @@ public class MainMenuActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     startActivity(new Intent(MainMenuActivity.this, NfcFixActivity.class));
+                }
+            });
+        }
+
+        // 10. SystemUI Tweaks & Hidden RETEU
+        if (cardMenuTweaks != null) {
+            cardMenuTweaks.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainMenuActivity.this, SystemTweaksActivity.class));
+                }
+            });
+        }
+
+        // 11. Per-App Game Downscale
+        if (cardMenuGameDownscale != null) {
+            cardMenuGameDownscale.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainMenuActivity.this, GameDownscaleActivity.class));
+                }
+            });
+        }
+
+        // 12. Touch Polling Rate (Root)
+        if (cardMenuTouch != null) {
+            cardMenuTouch.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainMenuActivity.this, TouchRateActivity.class));
+                }
+            });
+        }
+
+        // IMS / VoWiFi / 5G SA Tuner
+        if (cardMenuIms != null) {
+            cardMenuIms.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainMenuActivity.this, ImsTunerActivity.class));
                 }
             });
         }
@@ -340,11 +396,15 @@ public class MainMenuActivity extends Activity {
 
         if (tvHudAod != null) {
             boolean aodEnabled = AodTimeoutHelper.isEnabled(this);
+            boolean sysAod = AodTimeoutHelper.isSystemAodOn(this);
             if (aodEnabled) {
                 tvHudAod.setText("AOD: " + AodTimeoutHelper.getTimeoutSeconds(this) + "с ✓");
                 tvHudAod.setTextColor(0xFFC084FC);
-            } else {
+            } else if (sysAod) {
                 tvHudAod.setText("AOD: Постоянный");
+                tvHudAod.setTextColor(0xFF10B981);
+            } else {
+                tvHudAod.setText("AOD: Выкл");
                 tvHudAod.setTextColor(0xFF9E9E9E);
             }
         }
@@ -371,20 +431,26 @@ public class MainMenuActivity extends Activity {
         if (tvSubEyecare != null) {
             boolean night = EyeCareHelper.isNightLightActive(this);
             boolean bf = EyeCareHelper.isBlackFloorActive(this);
+            boolean rgb = EyeCareHelper.isCustomOledRgbActive(this);
             String text = "DC Dimming: " + (dcActive ? "Вкл ✓" : "Выкл");
             if (night) text += " • Ночной: Вкл";
             if (bf) text += " • Анти-шлейф: Вкл";
+            if (rgb) text += " • RGB: Кастом";
             tvSubEyecare.setText(text);
-            tvSubEyecare.setTextColor(dcActive ? 0xFF10B981 : 0xFF06B6D4);
+            tvSubEyecare.setTextColor((dcActive || rgb) ? 0xFF10B981 : 0xFF06B6D4);
         }
 
         if (tvSubAod != null) {
             boolean aod = AodTimeoutHelper.isEnabled(this);
+            boolean sysAod = AodTimeoutHelper.isSystemAodOn(this);
             if (aod) {
                 tvSubAod.setText("Умное затухание: " + AodTimeoutHelper.getTimeoutSeconds(this) + " сек ✓");
                 tvSubAod.setTextColor(0xFFC084FC);
+            } else if (sysAod) {
+                tvSubAod.setText("Режим: Постоянный (Вкл)");
+                tvSubAod.setTextColor(0xFF10B981);
             } else {
-                tvSubAod.setText("Режим: Заводской (Постоянный)");
+                tvSubAod.setText("Режим: Полностью отключён (Выкл)");
                 tvSubAod.setTextColor(0xFF9E9E9E);
             }
         }
@@ -409,13 +475,17 @@ public class MainMenuActivity extends Activity {
             tvSubAudio.setText("Громкость: " + vol + "%" + (safe ? " • Обход лимита ✓" : ""));
         }
 
-        // Check Root, Bypass hardware state & NFC Async (never block UI thread with shell/su)
+        // Check Root, Bypass hardware state, NFC, Tweaks & GameDownscale Async (never block UI thread with shell/su)
         new Thread(new Runnable() {
             @Override
             public void run() {
                 final boolean isRoot = ShellHelper.isRootAvailable();
                 final boolean liveBypass = PowerHelper.refreshLiveBypassStatus(MainMenuActivity.this);
                 final NfcFixHelper.RoutingInfo nfcInfo = NfcFixHelper.getLiveRoutingInfo(MainMenuActivity.this);
+                final boolean hideNavBar = SystemTweaksHelper.isHideNavBarEnabled(MainMenuActivity.this);
+                final int downscaledCount = GameDownscaleHelper.countDownscaledApps(MainMenuActivity.this);
+                final boolean downscaleReady = GameDownscaleHelper.isDirectBinderAvailable(MainMenuActivity.this)
+                    || GameDownscaleHelper.isShellDownscaleAvailable();
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
@@ -427,9 +497,12 @@ public class MainMenuActivity extends Activity {
                             if (liveBypass) {
                                 tvHudPower.setText("Bypass: Вкл ✓");
                                 tvHudPower.setTextColor(0xFF10B981);
-                            } else {
+                            } else if (isRoot) {
                                 tvHudPower.setText("Bypass: Выкл");
                                 tvHudPower.setTextColor(0xFF9E9E9E);
+                            } else {
+                                tvHudPower.setText("Bypass: Нужен Root");
+                                tvHudPower.setTextColor(0xFFF59E0B);
                             }
                         }
                         if (tvSubPower != null) {
@@ -451,6 +524,50 @@ public class MainMenuActivity extends Activity {
                         if (tvSubNfc != null) {
                             tvSubNfc.setText(nfcInfo.getDisplayStatus());
                             tvSubNfc.setTextColor(nfcInfo.getStatusColor());
+                        }
+                        if (tvSubTweaks != null) {
+                            tvSubTweaks.setText(hideNavBar
+                                ? "Полоса жестов скрыта ✓ • Control Center / Скрытые RETEU"
+                                : "Control Center • Статус-бар • Скрытые разделы RETEU");
+                            tvSubTweaks.setTextColor(hideNavBar ? 0xFF10B981 : 0xFF06B6D4);
+                        }
+                        if (tvSubGameDownscale != null) {
+                            if (downscaledCount > 0) {
+                                tvSubGameDownscale.setText("Активно для приложений: " + downscaledCount + " ✓");
+                                tvSubGameDownscale.setTextColor(0xFF10B981);
+                            } else {
+                                tvSubGameDownscale.setText(downscaleReady
+                                    ? "Shizuku Downscale готов ✓ (без Root)"
+                                    : "Требуется Shizuku или Root");
+                                tvSubGameDownscale.setTextColor(downscaleReady ? 0xFF8B5CF6 : 0xFFF59E0B);
+                            }
+                        }
+                        if (tvSubTouch != null) {
+                            int desiredTouch = TouchRateHelper.getDesiredMode(MainMenuActivity.this);
+                            if (isRoot && desiredTouch != TouchRateHelper.MODE_STOCK) {
+                                tvSubTouch.setText("Профиль: " + TouchRateHelper.getModeLabel(desiredTouch) + " ✓");
+                                tvSubTouch.setTextColor(0xFF10B981);
+                            } else if (isRoot) {
+                                tvSubTouch.setText("Root активен • Сток ~130 Гц (готов к 300+ Гц)");
+                                tvSubTouch.setTextColor(0xFF06B6D4);
+                            } else {
+                                tvSubTouch.setText("🔒 Требуется Root (тестер Гц доступен без Root)");
+                                tvSubTouch.setTextColor(0xFFF59E0B);
+                            }
+                        }
+                        if (tvSubIms != null) {
+                            int imsCount = ImsTunerHelper.countEnabledSims(MainMenuActivity.this);
+                            boolean imsPriv = isRoot || ShellHelper.isShizukuPermissionGranted();
+                            if (imsCount > 0) {
+                                tvSubIms.setText("Патч активен для SIM: " + imsCount + " ✓");
+                                tvSubIms.setTextColor(0xFF10B981);
+                            } else if (imsPriv) {
+                                tvSubIms.setText("Готов к разблокировке VoWiFi / 5G SA ✓");
+                                tvSubIms.setTextColor(0xFF06B6D4);
+                            } else {
+                                tvSubIms.setText("Требуется Shizuku или Root");
+                                tvSubIms.setTextColor(0xFFF59E0B);
+                            }
                         }
                     }
                 });

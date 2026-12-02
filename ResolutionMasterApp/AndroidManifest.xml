@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.moto.resolutionmaster"
-    android:versionCode="32"
-    android:versionName="3.2">
+    android:versionCode="34"
+    android:versionName="3.4">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -20,6 +20,10 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="moe.shizuku.manager.permission.API" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:label="@string/app_name"
@@ -85,6 +89,51 @@
         <!-- NFC Fix Activity -->
         <activity
             android:name=".NfcFixActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout" />
+
+        <!-- SystemUI Tweaks & Hidden RETEU Settings Activity -->
+        <activity
+            android:name=".SystemTweaksActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout" />
+
+        <!-- Built-in App Clone Manager Activity -->
+        <activity
+            android:name=".AppCloneActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout" />
+
+        <!-- Pinned Shortcut Trampoline Activity for Cloned Apps -->
+        <activity
+            android:name=".CloneLaunchActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="com.moto.resolutionmaster.LAUNCH_CLONE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="clone" android:host="launch" />
+            </intent-filter>
+        </activity>
+
+        <!-- Per-App Game Downscale Activity -->
+        <activity
+            android:name=".GameDownscaleActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout" />
+
+        <!-- Touch Sampling Rate (Root) Activity -->
+        <activity
+            android:name=".TouchRateActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout" />
+
+        <!-- VoLTE / VoWiFi / 5G SA (IMS) Tuner Activity -->
+        <activity
+            android:name=".ImsTunerActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout" />
 
@@ -155,6 +204,16 @@
                 android:value="aod_timeout_fade_timer" />
         </service>
 
+        <!-- Touch Rate Auto-Reapply Service -->
+        <service
+            android:name=".TouchRateService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="touch_rate_screen_on_reapply" />
+        </service>
+
         <!-- Boot Receiver for Auto-Start Speed Indicator -->
         <receiver
             android:name=".BootReceiver"
@@ -163,8 +222,32 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 
+        <!-- Exact Alarm Receiver for Silent/Vibrate/DND Schedule Profiles -->
+        <receiver
+            android:name=".SilentScheduleReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.moto.resolutionmaster.ACTION_SILENT_SCHEDULE" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Deferred Boot Reapply Job for IMS / CarrierConfig -->
+        <service
+            android:name=".ImsBootJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
     </application>
+
+    <instrumentation
+        android:name=".ImsTunerInstrumentation"
+        android:targetPackage="com.moto.resolutionmaster"
+        android:label="IMS CarrierConfig Worker" />
 </manifest>

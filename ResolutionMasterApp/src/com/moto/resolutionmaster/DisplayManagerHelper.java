@@ -88,11 +88,7 @@ public class DisplayManagerHelper {
                 int userId = android.os.Process.myUid() / 100000;
                 Method setDensity = wms.getClass().getMethod("setForcedDisplayDensityForUser", int.class, int.class, int.class);
                 setDensity.invoke(wms, Display.DEFAULT_DISPLAY, density, userId);
-                try {
-                    NetworkSpeedHelper.refreshServiceDelayed(context, 150);
-                    NetworkSpeedHelper.refreshServiceDelayed(context, 400);
-                    NetworkSpeedHelper.refreshServiceDelayed(context, 800);
-                } catch (Throwable ignored) {}
+                scheduleSpeedRefresh(context);
                 return true;
             }
         } catch (Throwable t) {
@@ -102,12 +98,93 @@ public class DisplayManagerHelper {
         // 2. Shell fallback (Root / Shizuku if available)
         String shellCmd = "wm size " + width + "x" + height + "; wm density " + density;
         boolean res = ShellHelper.runCommand(context, shellCmd);
+        scheduleSpeedRefresh(context);
+        return res;
+    }
+
+    public static boolean setCurrentDensity(Context context, int density) {
+        bypassHiddenApi(context);
+        int clamped = Math.max(240, Math.min(600, density));
+        try {
+            Class<?> wmgClass = Class.forName("android.view.WindowManagerGlobal");
+            Object wms = wmgClass.getMethod("getWindowManagerService").invoke(null);
+            if (wms != null) {
+                int userId = android.os.Process.myUid() / 100000;
+                Method setDensity = wms.getClass().getMethod("setForcedDisplayDensityForUser", int.class, int.class, int.class);
+                setDensity.invoke(wms, Display.DEFAULT_DISPLAY, clamped, userId);
+                scheduleSpeedRefresh(context);
+                return true;
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("ResolutionMaster", "Native setCurrentDensity failed: " + t.getMessage());
+        }
+        boolean res = ShellHelper.runCommand(context, "wm density " + clamped);
+        scheduleSpeedRefresh(context);
+        return res;
+    }
+
+    public static float getFontScale(Context context) {
+        try {
+            ContentResolver cr = context.getContentResolver();
+            Uri systemUri = Uri.parse("content://settings/system");
+            android.os.Bundle b = cr.call(systemUri, "GET_system", Settings.System.FONT_SCALE, null);
+            if (b != null && b.containsKey("value")) {
+                String val = b.getString("value");
+                if (val != null && !val.trim().isEmpty() && !"null".equalsIgnoreCase(val)) {
+                    float f = Float.parseFloat(val);
+                    if (f >= 0.5f && f <= 2.0f) return f;
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            float f = Settings.System.getFloat(context.getContentResolver(), Settings.System.FONT_SCALE, 1.0f);
+            if (f >= 0.5f && f <= 2.0f) return f;
+        } catch (Throwable ignored) {}
+        return 1.0f;
+    }
+
+    public static boolean setFontScale(Context context, float scale) {
+        bypassHiddenApi(context);
+        float clamped = Math.round(Math.max(0.70f, Math.min(1.50f, scale)) * 100f) / 100f;
+        String valStr = String.format(java.util.Locale.US, "%.2f", clamped);
+        boolean success = false;
+
+        try {
+            if (!Settings.System.canWrite(context)
+                    && (ShellHelper.isRootAvailable() || ShellHelper.isShizukuPermissionGranted())) {
+                ShellHelper.runCommand(context, "appops set " + context.getPackageName() + " WRITE_SETTINGS allow");
+            }
+        } catch (Throwable ignored) {}
+
+        try {
+            ContentResolver cr = context.getContentResolver();
+            Uri systemUri = Uri.parse("content://settings/system");
+            android.os.Bundle b = new android.os.Bundle();
+            b.putString("value", valStr);
+            cr.call(systemUri, "PUT_system", Settings.System.FONT_SCALE, b);
+            success = true;
+        } catch (Throwable ignored) {}
+
+        if (!success) {
+            try {
+                if (Settings.System.canWrite(context)) {
+                    success = Settings.System.putFloat(context.getContentResolver(), Settings.System.FONT_SCALE, clamped);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        if (!success) {
+            success = ShellHelper.runCommand(context, "settings put system font_scale " + valStr);
+        }
+        return success;
+    }
+
+    private static void scheduleSpeedRefresh(Context context) {
         try {
             NetworkSpeedHelper.refreshServiceDelayed(context, 150);
             NetworkSpeedHelper.refreshServiceDelayed(context, 400);
             NetworkSpeedHelper.refreshServiceDelayed(context, 800);
         } catch (Throwable ignored) {}
-        return res;
     }
 
     public static boolean resetResolution(Context context) {
