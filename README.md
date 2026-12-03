@@ -1,3 +1,8 @@
+> **English build:** this fork adds an English localization layer on top of the upstream sources.
+> Downloads and build instructions: [EN_BUILD.md](EN_BUILD.md) · releases on the
+> [fork's Releases page](https://github.com/b0r1s-69/LenovoMotorolovichY70/releases).
+> The app sources below are untouched upstream code.
+
 <p align="center">
   <img src="logo.png" width="128" height="128" alt="LenovoMotorolovichY70 Logo">
 </p>
