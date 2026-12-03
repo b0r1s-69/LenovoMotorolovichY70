@@ -13,10 +13,13 @@ works on the **source**: the translation is a key/value map applied to a copy of
 time, so an upstream update is:
 
 ```bash
-git fetch upstream
-git merge upstream/main        # brings the new version, no conflicts in app code
-python3 tools/build_en.py      # reports any string that has no English entry yet
+tools/update_from_upstream.sh          # merge + report untranslated strings
+tools/update_from_upstream.sh --build  # ... and build the APK when coverage is complete
 ```
+
+It fetches `upstream/main`, merges it, then runs the translator in check mode: if upstream added or
+reworded a string you get the exact list to paste into `translation/en.json` and a non-zero exit;
+when everything is covered it says so and (with `--build`) produces the APK.
 
 Only genuinely new strings need translating; everything already covered keeps working.
 
