@@ -44,9 +44,12 @@ export ANDROID_SDK_ROOT=~/android-sdk
 python3 tools/build_en.py --keystore ~/apk-en/keystore.jks
 ```
 
-Output: `build/LenovoMotorolovichY70_v3.4_EN.apk`. Without `--keystore` the build falls back to the
-repository's `debug.keystore` (pass `android`), which produces a *different* signature — fine for
-testing, not for an update over a published build.
+Output: `build/LenovoMotorolovichY70_v3.4_EN.apk`, signed with your key.
+
+The keystore is required: if it is missing the build stops with exit status 2 and tells you what to
+pass. A build signed with the repository's `debug.keystore` produces a *different* signature and
+cannot update over a published APK, so that path is opt-in only — add `--allow-debug-key` and it
+prints a warning before proceeding. Nothing falls back silently.
 
 ## What the map covers
 
